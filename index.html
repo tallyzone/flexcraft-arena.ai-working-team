@@ -1,0 +1,767 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>FlexCraft — Sales Dashboard</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='22' fill='%236366f1'/><text x='50' y='68' font-size='58' font-family='Arial' font-weight='bold' fill='white' text-anchor='middle'>F</text></svg>">
+<style>
+  :root{
+    --bg:#eef1f7; --card:#ffffff; --ink:#141a2e; --muted:#6b738c; --line:#e4e8f2;
+    --indigo:#6366f1; --indigo2:#8b5cf6; --emerald:#10b981; --amber:#f59e0b; --rose:#f43f5e; --sky:#0ea5e9;
+    --navy:#12172e; --radius:18px;
+    --shadow:0 6px 24px rgba(20,26,46,.06), 0 1px 3px rgba(20,26,46,.05);
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html{scroll-behavior:smooth}
+  body{font-family:"Inter",system-ui,-apple-system,"Segoe UI",Roboto,"Noto Sans",Arial,sans-serif;background:var(--bg);color:var(--ink);font-size:15px;line-height:1.5}
+  button,input,select{font:inherit}
+  ::-webkit-scrollbar{width:9px;height:9px}::-webkit-scrollbar-thumb{background:#c3cadf;border-radius:99px}::-webkit-scrollbar-track{background:transparent}
+
+  .app{display:grid;grid-template-columns:252px 1fr;min-height:100vh}
+
+  /* ---------- Sidebar ---------- */
+  .sidebar{background:linear-gradient(180deg,#12172e 0%,#171e3d 60%,#1b1545 100%);color:#e8ebff;padding:26px 20px;display:flex;flex-direction:column;gap:26px;position:sticky;top:0;height:100vh;overflow:auto}
+  .brand{display:flex;align-items:center;gap:12px}
+  .brand-mark{width:46px;height:46px;border-radius:13px;background:linear-gradient(135deg,#6366f1,#a855f7);display:grid;place-items:center;font-size:23px;font-weight:900;color:#fff;box-shadow:0 8px 20px rgba(99,102,241,.45);flex:none}
+  .brand b{font-size:19px;letter-spacing:.2px;display:block;line-height:1.15;color:#fff}
+  .brand span{font-size:11px;color:#9aa3c7;letter-spacing:1.6px;text-transform:uppercase}
+  .nav-label{font-size:10.5px;letter-spacing:1.8px;text-transform:uppercase;color:#77809f;margin:0 8px 10px}
+  nav{display:flex;flex-direction:column;gap:4px}
+  nav a{color:#c6cbe8;text-decoration:none;padding:11px 12px;border-radius:11px;display:flex;gap:11px;align-items:center;font-weight:600;font-size:14px;transition:.15s}
+  nav a:hover{background:rgba(255,255,255,.08);color:#fff}
+  nav a.active{background:linear-gradient(90deg,rgba(99,102,241,.9),rgba(168,85,247,.75));color:#fff;box-shadow:0 6px 16px rgba(99,102,241,.35)}
+  .ico{width:19px;text-align:center;flex:none}
+  .side-card{margin-top:auto;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.11);border-radius:15px;padding:16px}
+  .side-card small{color:#9aa3c7;font-size:11px;letter-spacing:1.2px;text-transform:uppercase}
+  .side-card .big{font-size:23px;font-weight:800;color:#fff;margin:4px 0 2px}
+  .side-card p{font-size:12px;color:#aeb6d4}
+  .side-note{font-size:12px;color:#8b93b4;padding:0 6px}
+  .side-note b{color:#c6cbe8}
+
+  /* ---------- Main ---------- */
+  main{padding:26px 28px 40px;min-width:0;max-width:1440px;width:100%;margin:0 auto}
+  .topbar{display:flex;justify-content:space-between;align-items:flex-start;gap:18px;flex-wrap:wrap;margin-bottom:22px}
+  .topbar h1{font-size:29px;line-height:1.15;letter-spacing:-.4px}
+  .topbar h1 .grad{background:linear-gradient(90deg,#6366f1,#a855f7);-webkit-background-clip:text;background-clip:text;color:transparent}
+  .topbar .sub{color:var(--muted);margin-top:5px;font-size:14px}
+  .live-dot{display:inline-flex;align-items:center;gap:7px;background:#ecfdf5;color:#047857;border:1px solid #a7f3d0;font-size:12px;font-weight:700;padding:5px 11px;border-radius:99px;margin-left:10px;vertical-align:middle}
+  .live-dot i{width:8px;height:8px;border-radius:50%;background:#10b981;animation:pulse 1.8s infinite}
+  @keyframes pulse{0%,100%{opacity:1}50%{opacity:.35}}
+  .actions{display:flex;gap:10px;flex-wrap:wrap}
+  .btn{border:1px solid var(--line);background:#fff;color:var(--ink);padding:10px 16px;border-radius:12px;font-weight:700;font-size:13.5px;cursor:pointer;display:inline-flex;align-items:center;gap:8px;transition:.15s;box-shadow:0 1px 3px rgba(20,26,46,.05)}
+  .btn:hover{transform:translateY(-1px);border-color:#c6cdea;box-shadow:var(--shadow)}
+  .btn.primary{background:linear-gradient(135deg,#6366f1,#8b5cf6);color:#fff;border:none}
+  .btn.primary:hover{filter:brightness(1.07)}
+  .btn input{display:none}
+
+  /* KPI */
+  .kpis{display:grid;grid-template-columns:repeat(5,1fr);gap:16px;margin-bottom:18px}
+  .kpi{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:20px;box-shadow:var(--shadow);position:relative;overflow:hidden}
+  .kpi::before{content:"";position:absolute;left:0;top:0;bottom:0;width:4px;background:var(--accent,#6366f1)}
+  .kpi .k-label{font-size:11.5px;font-weight:800;letter-spacing:1.2px;text-transform:uppercase;color:var(--muted)}
+  .kpi .k-value{font-size:27px;font-weight:900;letter-spacing:-.5px;margin:7px 0 3px}
+  .kpi .k-sub{font-size:12.5px;color:var(--muted)}
+  .kpi .k-sub b{color:var(--accent,#6366f1)}
+  .kpi .k-ico{position:absolute;right:16px;top:17px;width:40px;height:40px;border-radius:12px;display:grid;place-items:center;font-size:19px;background:color-mix(in srgb,var(--accent,#6366f1) 13%,white)}
+
+  /* Filters */
+  .card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow);padding:22px}
+  .filters{margin-bottom:18px}
+  .filters-head{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:15px}
+  .filters-head h2{font-size:16px}
+  .filters-head h2 span{color:var(--muted);font-weight:600;font-size:13px;margin-left:8px}
+  .filter-grid{display:grid;grid-template-columns:repeat(4,1fr) 1.4fr auto;gap:12px;align-items:end}
+  .field label{display:block;font-size:11.5px;font-weight:800;letter-spacing:.8px;text-transform:uppercase;color:var(--muted);margin-bottom:7px}
+  select,.search-input{width:100%;padding:11px 12px;border:1px solid var(--line);border-radius:11px;background:#fbfcfe;color:var(--ink);font-weight:600;font-size:14px;outline:none;transition:.15s}
+  select:focus,.search-input:focus{border-color:var(--indigo);box-shadow:0 0 0 3px rgba(99,102,241,.15);background:#fff}
+  .presets{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px;padding-top:14px;border-top:1px dashed var(--line)}
+  .presets span{font-size:12px;color:var(--muted);font-weight:700;align-self:center;margin-right:2px}
+  .pill{border:1px solid var(--line);background:#f8f9fd;padding:7px 13px;border-radius:99px;font-size:12.5px;font-weight:700;cursor:pointer;transition:.15s;color:#3d4463}
+  .pill:hover{border-color:var(--indigo);color:var(--indigo)}
+  .pill.on{background:var(--indigo);border-color:var(--indigo);color:#fff}
+
+  /* Charts grid */
+  .grid{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin-bottom:16px}
+  .span2{grid-column:span 2}
+  .card h3{font-size:16.5px;margin-bottom:2px}
+  .card .hint{font-size:12.5px;color:var(--muted);margin-bottom:14px}
+  .card .hint b{color:#444d6b}
+  .chart-box{width:100%}
+  .chart-box svg{width:100%;height:auto;display:block}
+  .legend{display:flex;flex-wrap:wrap;gap:8px 16px;margin-top:10px}
+  .legend span{display:inline-flex;align-items:center;gap:7px;font-size:12.5px;font-weight:600;color:#41486a;cursor:pointer}
+  .legend i{width:11px;height:11px;border-radius:4px;flex:none}
+  .legend .val{color:var(--muted);font-weight:700}
+  .empty{padding:42px 10px;text-align:center;color:var(--muted)}
+  .empty .e-ico{font-size:34px;margin-bottom:8px}
+
+  /* Leaderboard */
+  .leader{display:flex;flex-direction:column;gap:13px}
+  .leader-row{display:grid;grid-template-columns:38px 1fr auto;gap:12px;align-items:center;cursor:pointer;padding:8px;border-radius:12px;transition:.15s}
+  .leader-row:hover{background:#f6f7fd}
+  .avatar{width:38px;height:38px;border-radius:50%;display:grid;place-items:center;color:#fff;font-weight:800;font-size:14px;flex:none}
+  .leader-row .l-name{font-weight:800;font-size:14.5px}
+  .leader-row .l-sub{font-size:12px;color:var(--muted)}
+  .l-bar{grid-column:2/4;height:7px;background:#edf0f8;border-radius:99px;overflow:hidden}
+  .l-bar i{display:block;height:100%;border-radius:99px;transition:width .6s cubic-bezier(.2,.8,.2,1)}
+  .leader-row .l-amt{font-weight:900;font-size:15px;text-align:right}
+  .leader-row .l-share{font-size:11.5px;color:var(--muted);text-align:right;font-weight:700}
+  .rank{font-size:10px;font-weight:900;background:#fff7ed;color:#c2410c;border:1px solid #fed7aa;padding:2px 7px;border-radius:99px;margin-left:7px;vertical-align:2px}
+
+  /* Product rows */
+  .prod-row{display:grid;grid-template-columns:104px 1fr auto;gap:12px;align-items:center;margin-bottom:13px;cursor:pointer;padding:6px 8px;border-radius:12px;transition:.15s}
+  .prod-row:hover{background:#f6f7fd}
+  .prod-row .p-name{font-weight:800;font-size:14px}
+  .prod-row .p-track{height:15px;background:#eef1f8;border-radius:99px;overflow:hidden}
+  .prod-row .p-fill{height:100%;border-radius:99px;transition:width .6s cubic-bezier(.2,.8,.2,1)}
+  .prod-row .p-meta{font-size:12px;color:var(--muted);font-weight:700;text-align:right;min-width:118px}
+  .prod-row .p-meta b{color:var(--ink);font-size:13.5px}
+
+  /* Insights */
+  .insights{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;margin-bottom:16px}
+  .insight{background:linear-gradient(135deg,var(--a1),var(--a2));color:#fff;border-radius:var(--radius);padding:20px;box-shadow:0 10px 24px rgba(20,26,46,.16);position:relative;overflow:hidden}
+  .insight::after{content:"";position:absolute;right:-34px;top:-34px;width:120px;height:120px;border-radius:50%;background:rgba(255,255,255,.12)}
+  .insight small{font-size:11px;font-weight:800;letter-spacing:1.4px;text-transform:uppercase;opacity:.82}
+  .insight .i-big{font-size:22px;font-weight:900;margin:8px 0 3px;position:relative;z-index:1}
+  .insight p{font-size:12.5px;opacity:.88;position:relative;z-index:1}
+
+  /* Pivot + Table */
+  .section-head{display:flex;justify-content:space-between;align-items:flex-end;gap:14px;flex-wrap:wrap;margin-bottom:14px}
+  .pivot-controls{display:flex;gap:10px;flex-wrap:wrap;align-items:end}
+  .pivot-controls .field{min-width:150px}
+  .table-wrap{overflow:auto;border:1px solid var(--line);border-radius:14px}
+  table{border-collapse:collapse;width:100%;font-size:13.5px;min-width:620px}
+  th,td{padding:11px 14px;text-align:left;border-bottom:1px solid #edf0f7;white-space:nowrap}
+  thead th{background:#f7f8fc;font-size:11.5px;letter-spacing:.8px;text-transform:uppercase;color:#55608a;font-weight:800;position:sticky;top:0}
+  tbody tr{transition:background .12s}
+  tbody tr:hover{background:#f6f7fd}
+  tfoot td{font-weight:900;background:#f7f8fc;border-top:2px solid var(--line)}
+  .num{text-align:right;font-variant-numeric:tabular-nums}
+  th.num{text-align:right}
+  th.sortable{cursor:pointer;user-select:none}
+  th.sortable:hover{color:var(--indigo)}
+  .tag{display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:800;padding:4px 10px;border-radius:99px}
+  .tag i{width:8px;height:8px;border-radius:50%}
+  .person-cell{display:flex;align-items:center;gap:9px;font-weight:700}
+  .person-cell .avatar{width:29px;height:29px;font-size:11.5px}
+  .heat{font-weight:800;text-align:right}
+  .pivot-table td:first-child,.pivot-table th:first-child{font-weight:800;background:#fbfcfe}
+  .section{margin-bottom:16px}
+  footer{color:var(--muted);font-size:12.5px;text-align:center;padding:8px 0 4px}
+  footer b{color:#41486a}
+
+  #tooltip{position:fixed;pointer-events:none;background:#141a2e;color:#fff;font-size:12.5px;font-weight:700;padding:9px 12px;border-radius:10px;box-shadow:0 10px 26px rgba(0,0,0,.28);opacity:0;transition:opacity .12s;z-index:50;max-width:250px;line-height:1.45}
+  #tooltip small{display:block;color:#aeb6d4;font-weight:600}
+
+  @media(max-width:1180px){.kpis{grid-template-columns:repeat(3,1fr)}.filter-grid{grid-template-columns:repeat(2,1fr)}.insights{grid-template-columns:repeat(2,1fr)}}
+  @media(max-width:900px){
+    .app{grid-template-columns:1fr}
+    .sidebar{position:static;height:auto;padding:18px}
+    nav{flex-direction:row;overflow-x:auto;padding-bottom:4px}
+    nav a{white-space:nowrap}
+    .side-card,.side-note{display:none}
+    main{padding:20px 16px 34px}
+    .grid{grid-template-columns:1fr}.span2{grid-column:span 1}
+  }
+  @media(max-width:560px){.kpis{grid-template-columns:1fr 1fr}.filter-grid{grid-template-columns:1fr}.insights{grid-template-columns:1fr}.topbar h1{font-size:24px}.kpi .k-value{font-size:22px}}
+  @media print{
+    .sidebar,.actions,.filters,.presets,#tooltip{display:none!important}
+    .app{grid-template-columns:1fr}.sidebar{display:none}
+    body{background:#fff}main{padding:10px}
+    .card,.kpi{box-shadow:none;break-inside:avoid}
+  }
+</style>
+</head>
+<body>
+<div class="app">
+
+  <!-- ============ SIDEBAR ============ -->
+  <aside class="sidebar">
+    <div class="brand">
+      <div class="brand-mark">F</div>
+      <div><b>FlexCraft</b><span>Analytics</span></div>
+    </div>
+    <div>
+      <p class="nav-label">Dashboard</p>
+      <nav>
+        <a href="#overview" class="active"><span class="ico">▦</span> Overview</a>
+        <a href="#charts"><span class="ico">◈</span> Charts</a>
+        <a href="#insights"><span class="ico">★</span> Key Insights</a>
+        <a href="#pivot"><span class="ico">⊞</span> Pivot Table</a>
+        <a href="#data"><span class="ico">☰</span> Data Table</a>
+      </nav>
+    </div>
+    <div>
+      <p class="nav-label">Quick Views</p>
+      <nav>
+        <a href="#charts" data-preset="all"><span class="ico">◉</span> All Sales</a>
+        <a href="#charts" data-preset="Electronics"><span class="ico">⚡</span> Electronics</a>
+        <a href="#charts" data-preset="Accessories"><span class="ico">⌨</span> Accessories</a>
+        <a href="#charts" data-preset="Laptop"><span class="ico">▣</span> Laptop Only</a>
+      </nav>
+    </div>
+    <div class="side-card">
+      <small>Filtered Sales</small>
+      <div class="big" id="sideTotal">₹0</div>
+      <p id="sideSub">—</p>
+    </div>
+    <p class="side-note">Source: <b>pivot_table_sales_data.csv</b><br>20 transactions • January</p>
+  </aside>
+
+  <!-- ============ MAIN ============ -->
+  <main>
+    <div class="topbar" id="overview">
+      <div>
+        <h1>Sales <span class="grad">Dashboard</span><span class="live-dot"><i></i>LIVE DATA</span></h1>
+        <p class="sub">Pivot Table Sales Data &nbsp;•&nbsp; January &nbsp;•&nbsp; 4 Salespeople &nbsp;•&nbsp; 4 Regions &nbsp;•&nbsp; 5 Products</p>
+      </div>
+      <div class="actions">
+        <label class="btn">⬆ Upload CSV<input type="file" id="fileInput" accept=".csv,text/csv"></label>
+        <button class="btn" id="exportBtn">⬇ Export CSV</button>
+        <button class="btn" id="printBtn">⎙ Print</button>
+        <button class="btn primary" id="resetBtn">↺ Reset Filters</button>
+      </div>
+    </div>
+
+    <!-- KPI -->
+    <section class="kpis" id="kpiGrid"></section>
+
+    <!-- Filters -->
+    <section class="card filters">
+      <div class="filters-head">
+        <h2>🔎 Filters <span id="recordCount"></span></h2>
+        <span style="font-size:12.5px;color:var(--muted)">Sabhi charts, KPIs aur table automatically update hote hain</span>
+      </div>
+      <div class="filter-grid">
+        <div class="field"><label for="fSalesperson">Salesperson</label><select id="fSalesperson"></select></div>
+        <div class="field"><label for="fRegion">Region</label><select id="fRegion"></select></div>
+        <div class="field"><label for="fCategory">Category</label><select id="fCategory"></select></div>
+        <div class="field"><label for="fProduct">Product</label><select id="fProduct"></select></div>
+        <div class="field"><label for="fSearch">Search</label><input class="search-input" id="fSearch" type="text" placeholder="Name, product, date search karo…"></div>
+        <button class="btn" id="clearBtn">Clear</button>
+      </div>
+      <div class="presets" id="presets">
+        <span>Quick presets:</span>
+        <button class="pill on" data-preset="all">All Sales</button>
+        <button class="pill" data-preset="Electronics">⚡ Electronics</button>
+        <button class="pill" data-preset="Accessories">⌨ Accessories</button>
+        <button class="pill" data-preset="Laptop">💻 Laptop</button>
+        <button class="pill" data-preset="Rahul">👤 Rahul</button>
+        <button class="pill" data-preset="North">🧭 North Region</button>
+      </div>
+    </section>
+
+    <!-- Charts row 1 -->
+    <section class="grid" id="charts">
+      <div class="card span2">
+        <h3>📈 Sales Trend by Date</h3>
+        <p class="hint">Roz ki total sales — <b>hover karo</b> exact value dekhne ke liye. 09-Jan par spike Laptop sale (₹90,000) ki wajah se hai.</p>
+        <div class="chart-box" id="trendChart"></div>
+      </div>
+      <div class="card">
+        <h3>🥧 Sales by Category</h3>
+        <p class="hint">Electronics vs Accessories revenue share</p>
+        <div class="chart-box" id="categoryChart"></div>
+        <div class="legend" id="categoryLegend"></div>
+      </div>
+    </section>
+
+    <!-- Charts row 2 -->
+    <section class="grid">
+      <div class="card">
+        <h3>👥 Sales by Salesperson</h3>
+        <p class="hint">Har team member ne kitna revenue generate kiya</p>
+        <div class="chart-box" id="personChart"></div>
+      </div>
+      <div class="card">
+        <h3>🧭 Sales by Region</h3>
+        <p class="hint">Region-wise revenue distribution — <b>click karke filter karo</b></p>
+        <div class="chart-box" id="regionChart"></div>
+        <div class="legend" id="regionLegend"></div>
+      </div>
+      <div class="card">
+        <h3>🏆 Salesperson Leaderboard</h3>
+        <p class="hint">Ranking, revenue aur share — row par click = usi ka filter</p>
+        <div class="leader" id="leaderboard"></div>
+      </div>
+    </section>
+
+    <!-- Charts row 3 -->
+    <section class="grid">
+      <div class="card span2">
+        <h3>📦 Product Performance</h3>
+        <p class="hint">Revenue bar ke saath quantity aur avg price — <b>row par click karke filter karo</b></p>
+        <div id="productChart"></div>
+      </div>
+      <div class="card">
+        <h3>🔎 Conversion Funnel</h3>
+        <p class="hint">Transactions se lekar total revenue tak ka flow</p>
+        <div id="funnelBox"></div>
+      </div>
+    </section>
+
+    <!-- Insights -->
+    <section class="insights" id="insights"></section>
+
+    <!-- Pivot -->
+    <section class="card section" id="pivot">
+      <div class="section-head">
+        <div>
+          <h3>⊞ Interactive Pivot Table</h3>
+          <p class="hint" style="margin:2px 0 0">Rows × Columns matrix banao — jaise Excel PivotTable. Heatmap se high values highlight hoti hain.</p>
+        </div>
+        <div class="pivot-controls">
+          <div class="field"><label for="pRow">Rows</label>
+            <select id="pRow"><option>Salesperson</option><option>Region</option><option>Category</option><option>Product</option></select></div>
+          <div class="field"><label for="pCol">Columns</label>
+            <select id="pCol"><option>Category</option><option>Product</option><option>Region</option><option>Salesperson</option></select></div>
+          <div class="field"><label for="pMetric">Metric</label>
+            <select id="pMetric"><option value="Sales">Sales (₹)</option><option value="Quantity">Quantity</option></select></div>
+        </div>
+      </div>
+      <div class="table-wrap" id="pivotTableWrap"></div>
+    </section>
+
+    <!-- Data table -->
+    <section class="card section" id="data">
+      <div class="section-head">
+        <div>
+          <h3>☰ All Transactions</h3>
+          <p class="hint" style="margin:2px 0 0">Column header par click karke sort karo • Upar wale filters yahan bhi apply hote hain</p>
+        </div>
+        <button class="btn" id="exportBtn2">⬇ Filtered CSV Export</button>
+      </div>
+      <div class="table-wrap" id="dataTableWrap"></div>
+    </section>
+
+    <footer>
+      Built from <b>pivot_table_sales_data.csv</b> • FlexCraft Sales Dashboard • Note: Is data mein har salesperson ek hi region se hai (Rahul→North, Amit→South, Priya→East, Neha→West), isliye Salesperson aur Region totals bilkul same hain.
+    </footer>
+  </main>
+</div>
+
+<div id="tooltip"></div>
+
+<script>
+/* ================= DATA ================= */
+const ORIGINAL_DATA = [
+  {Date:"01-Jan",Salesperson:"Rahul",Region:"North",Product:"Mouse",Category:"Accessories",Quantity:5,Sales:2500},
+  {Date:"02-Jan",Salesperson:"Amit",Region:"South",Product:"Keyboard",Category:"Accessories",Quantity:3,Sales:3000},
+  {Date:"03-Jan",Salesperson:"Priya",Region:"East",Product:"Monitor",Category:"Electronics",Quantity:2,Sales:16000},
+  {Date:"04-Jan",Salesperson:"Neha",Region:"West",Product:"Laptop",Category:"Electronics",Quantity:1,Sales:45000},
+  {Date:"05-Jan",Salesperson:"Rahul",Region:"North",Product:"Printer",Category:"Electronics",Quantity:2,Sales:12000},
+  {Date:"06-Jan",Salesperson:"Amit",Region:"South",Product:"Mouse",Category:"Accessories",Quantity:8,Sales:4000},
+  {Date:"07-Jan",Salesperson:"Priya",Region:"East",Product:"Keyboard",Category:"Accessories",Quantity:6,Sales:6000},
+  {Date:"08-Jan",Salesperson:"Neha",Region:"West",Product:"Monitor",Category:"Electronics",Quantity:3,Sales:24000},
+  {Date:"09-Jan",Salesperson:"Rahul",Region:"North",Product:"Laptop",Category:"Electronics",Quantity:2,Sales:90000},
+  {Date:"10-Jan",Salesperson:"Amit",Region:"South",Product:"Printer",Category:"Electronics",Quantity:1,Sales:6000},
+  {Date:"11-Jan",Salesperson:"Priya",Region:"East",Product:"Mouse",Category:"Accessories",Quantity:4,Sales:2000},
+  {Date:"12-Jan",Salesperson:"Neha",Region:"West",Product:"Keyboard",Category:"Accessories",Quantity:5,Sales:5000},
+  {Date:"13-Jan",Salesperson:"Rahul",Region:"North",Product:"Monitor",Category:"Electronics",Quantity:1,Sales:8000},
+  {Date:"14-Jan",Salesperson:"Amit",Region:"South",Product:"Laptop",Category:"Electronics",Quantity:1,Sales:45000},
+  {Date:"15-Jan",Salesperson:"Priya",Region:"East",Product:"Printer",Category:"Electronics",Quantity:3,Sales:18000},
+  {Date:"16-Jan",Salesperson:"Neha",Region:"West",Product:"Mouse",Category:"Accessories",Quantity:10,Sales:5000},
+  {Date:"17-Jan",Salesperson:"Rahul",Region:"North",Product:"Keyboard",Category:"Accessories",Quantity:4,Sales:4000},
+  {Date:"18-Jan",Salesperson:"Amit",Region:"South",Product:"Monitor",Category:"Electronics",Quantity:2,Sales:16000},
+  {Date:"19-Jan",Salesperson:"Priya",Region:"East",Product:"Laptop",Category:"Electronics",Quantity:1,Sales:45000},
+  {Date:"20-Jan",Salesperson:"Neha",Region:"West",Product:"Printer",Category:"Electronics",Quantity:2,Sales:12000}
+];
+let DATA = ORIGINAL_DATA.map((r,i)=>({...r,_i:i}));
+
+const COLORS = {
+  Rahul:"#6366f1", Amit:"#10b981", Priya:"#f59e0b", Neha:"#f43f5e",
+  North:"#6366f1", South:"#10b981", East:"#f59e0b", West:"#8b5cf6",
+  Electronics:"#6366f1", Accessories:"#f59e0b",
+  Laptop:"#6366f1", Monitor:"#0ea5e9", Printer:"#10b981", Keyboard:"#f59e0b", Mouse:"#f43f5e"
+};
+const PALETTE = ["#6366f1","#10b981","#f59e0b","#f43f5e","#0ea5e9","#8b5cf6","#14b8a6","#f97316"];
+const colorFor = (key,idx=0)=>COLORS[key]||PALETTE[idx%PALETTE.length];
+const fmtINR = n=>"₹"+Math.round(n).toLocaleString("en-IN");
+const fmtNum = n=>Math.round(n).toLocaleString("en-IN");
+const $ = id=>document.getElementById(id);
+const tooltip = $("tooltip");
+
+const state = { salesperson:"All", region:"All", category:"All", product:"All", search:"", sortKey:null, sortDir:1, preset:"all" };
+
+function showTip(html,x,y){ tooltip.innerHTML=html; tooltip.style.opacity=1;
+  tooltip.style.left=Math.min(x+16, innerWidth-260)+"px"; tooltip.style.top=(y+14)+"px"; }
+function hideTip(){ tooltip.style.opacity=0; }
+function bindTip(el,htmlFn){ el.addEventListener("mousemove",e=>showTip(htmlFn(),e.clientX,e.clientY)); el.addEventListener("mouseleave",hideTip); }
+
+function filtered(){
+  const q = state.search.trim().toLowerCase();
+  return DATA.filter(r=>
+    (state.salesperson==="All"||r.Salesperson===state.salesperson) &&
+    (state.region==="All"||r.Region===state.region) &&
+    (state.category==="All"||r.Category===state.category) &&
+    (state.product==="All"||r.Product===state.product) &&
+    (!q || [r.Date,r.Salesperson,r.Region,r.Product,r.Category].join(" ").toLowerCase().includes(q))
+  );
+}
+function aggregate(rows,key){
+  const m=new Map();
+  rows.forEach(r=>{ const k=r[key]; if(!m.has(k)) m.set(k,{name:k,sales:0,qty:0,count:0}); const o=m.get(k); o.sales+=+r.Sales; o.qty+=+r.Quantity; o.count++; });
+  return [...m.values()].sort((a,b)=>b.sales-a.sales);
+}
+function uniqueValues(key){ return [...new Set(DATA.map(r=>r[key]))]; }
+
+/* ================= FILTER OPTIONS ================= */
+function fillSelect(id,key){
+  const sel=$(id), cur=sel.value||"All";
+  const vals=uniqueValues(key);
+  sel.innerHTML=`<option>All</option>`+vals.map(v=>`<option ${v===cur?"selected":""}>${v}</option>`).join("");
+  sel.value = vals.includes(cur)?cur:"All";
+}
+function syncFilters(){
+  state.salesperson=$("fSalesperson").value; state.region=$("fRegion").value;
+  state.category=$("fCategory").value; state.product=$("fProduct").value;
+  state.search=$("fSearch").value;
+}
+function resetFilters(){
+  state.salesperson=state.region=state.category=state.product="All"; state.search=""; state.preset="all";
+  $("fSalesperson").value="All"; $("fRegion").value="All"; $("fCategory").value="All"; $("fProduct").value="All"; $("fSearch").value="";
+  document.querySelectorAll("#presets .pill").forEach(p=>p.classList.toggle("on",p.dataset.preset==="all"));
+  render();
+}
+function applyPreset(p){
+  state.preset=p;
+  const cats=["Electronics","Accessories"], prods=uniqueValues("Product"), persons=uniqueValues("Salesperson"), regs=uniqueValues("Region");
+  state.category = cats.includes(p)?p:"All";
+  state.product  = prods.includes(p)?p:"All";
+  state.salesperson = persons.includes(p)?p:"All";
+  state.region = regs.includes(p)?p:"All";
+  state.search="";
+  $("fSalesperson").value=state.salesperson; $("fRegion").value=state.region;
+  $("fCategory").value=state.category; $("fProduct").value=state.product; $("fSearch").value="";
+  document.querySelectorAll("#presets .pill").forEach(el=>el.classList.toggle("on",el.dataset.preset===p));
+  render();
+}
+
+/* ================= KPI ================= */
+function renderKPIs(rows){
+  const total=rows.reduce((s,r)=>s+ +r.Sales,0), qty=rows.reduce((s,r)=>s+ +r.Quantity,0);
+  const n=rows.length, avgOrder=n?total/n:0, avgUnit=qty?total/qty:0;
+  const topProduct=aggregate(rows,"Product")[0];
+  const cards=[
+    {label:"Total Sales",value:fmtINR(total),sub:`<b>${DATA.length?Math.round(total/DATA.reduce((s,r)=>s+ +r.Sales,0)*100):0}%</b> of overall revenue`,accent:"#6366f1",icon:"₹"},
+    {label:"Total Quantity Sold",value:fmtNum(qty),sub:`units across <b>${n}</b> transactions`,accent:"#10b981",icon:"▦"},
+    {label:"Transactions",value:n,sub:`of ${DATA.length} total records`,accent:"#0ea5e9",icon:"☰"},
+    {label:"Avg Order Value",value:fmtINR(avgOrder),sub:"per transaction average",accent:"#f59e0b",icon:"◈"},
+    {label:"Avg Unit Price",value:fmtINR(avgUnit),sub:topProduct?`Top: <b>${topProduct.name}</b> ${fmtINR(topProduct.sales)}`:"—",accent:"#f43f5e",icon:"★"}
+  ];
+  $("kpiGrid").innerHTML=cards.map(c=>`
+    <div class="kpi" style="--accent:${c.accent}">
+      <div class="k-label">${c.label}</div><div class="k-value">${c.value}</div>
+      <div class="k-sub">${c.sub}</div><div class="k-ico">${c.icon}</div>
+    </div>`).join("");
+  $("sideTotal").textContent=fmtINR(total);
+  $("sideSub").textContent=`${n} transactions • ${qty} units sold`;
+  $("recordCount").textContent=`— ${n} of ${DATA.length} records dikh rahe hain`;
+}
+
+/* ================= TREND CHART ================= */
+function renderTrend(rows){
+  const box=$("trendChart");
+  const order=[...new Map(DATA.map(r=>[r.Date,r._i])).entries()].sort((a,b)=>a[1]-b[1]).map(e=>e[0]);
+  const byDate=new Map(); rows.forEach(r=>byDate.set(r.Date,(byDate.get(r.Date)||0)+ +r.Sales));
+  const pts=order.filter(d=>byDate.has(d)).map(d=>({label:d,value:byDate.get(d)}));
+  if(!pts.length){ box.innerHTML=`<div class="empty"><div class="e-ico">📭</div>No data for selected filters</div>`; return; }
+  const W=680,H=250,P={l:64,r:16,t:18,b:38};
+  const max=Math.max(...pts.map(p=>p.value))*1.15||1;
+  const x=i=>P.l+(W-P.l-P.r)*(pts.length===1?0.5:i/(pts.length-1));
+  const y=v=>P.t+(H-P.t-P.b)*(1-v/max);
+  let grid="";
+  for(let g=0;g<=4;g++){ const v=max/1.15*g/4, yy=y(v);
+    grid+=`<line x1="${P.l}" y1="${yy}" x2="${W-P.r}" y2="${yy}" stroke="#e8ecf6" stroke-width="1"/>
+           <text x="${P.l-9}" y="${yy+4}" font-size="11" fill="#8a92ad" text-anchor="end" font-weight="600">${v>=1000?Math.round(v/1000)+"k":Math.round(v)}</text>`; }
+  const linePts=pts.map((p,i)=>`${x(i)},${y(p.value)}`).join(" ");
+  const area=`${P.l},${H-P.b} `+linePts+` ${x(pts.length-1)},${H-P.b}`;
+  const labels=pts.map((p,i)=> (pts.length<=12||i%2===0||i===pts.length-1)
+    ? `<text x="${x(i)}" y="${H-14}" font-size="11" fill="#6b738c" text-anchor="middle" font-weight="600">${p.label}</text>`:"").join("");
+  const dots=pts.map((p,i)=>`<circle class="dot" data-i="${i}" cx="${x(i)}" cy="${y(p.value)}" r="5.5" fill="#fff" stroke="#6366f1" stroke-width="3" style="cursor:pointer"/>`).join("");
+  const topIdx=pts.indexOf(pts.reduce((a,b)=>a.value>b.value?a:b));
+  box.innerHTML=`
+  <svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Sales trend">
+    <defs><linearGradient id="areaG" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#6366f1" stop-opacity=".32"/><stop offset="100%" stop-color="#6366f1" stop-opacity=".02"/>
+    </linearGradient></defs>
+    ${grid}
+    <polygon points="${area}" fill="url(#areaG)"/>
+    <polyline points="${linePts}" fill="none" stroke="#6366f1" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
+    ${dots}${labels}
+    <g><rect x="${Math.min(Math.max(x(topIdx)-52,P.l),W-120)}" y="${Math.max(y(pts[topIdx].value)-42,4)}" width="104" height="26" rx="8" fill="#141a2e"/>
+        <text x="${Math.min(Math.max(x(topIdx),P.l+52),W-68)}" y="${Math.max(y(pts[topIdx].value)-42,4)+18}" font-size="12" fill="#fff" text-anchor="middle" font-weight="800">Peak ${fmtINR(pts[topIdx].value)}</text></g>
+  </svg>`;
+  box.querySelectorAll(".dot").forEach(c=>{
+    const p=pts[+c.dataset.i];
+    bindTip(c,()=>`${p.label}<small>Sales: ${fmtINR(p.value)}</small>`);
+  });
+}
+
+/* ================= BAR CHART (Salesperson) ================= */
+function renderPersonBar(rows){
+  const box=$("personChart"); const items=aggregate(rows,"Salesperson");
+  if(!items.length){ box.innerHTML=`<div class="empty"><div class="e-ico">📭</div>No data</div>`; return; }
+  const W=420,H=250,P={l:14,r:14,t:30,b:34};
+  const max=items[0].sales*1.18||1, slot=(W-P.l-P.r)/items.length, bw=Math.min(62,slot*0.58);
+  const bars=items.map((it,i)=>{
+    const bh=(H-P.t-P.b)*(it.sales/max), bx=P.l+slot*i+(slot-bw)/2, by=H-P.b-bh;
+    return `<rect class="bar" data-i="${i}" x="${bx}" y="${by}" width="${bw}" height="${bh}" rx="9" fill="${colorFor(it.name,i)}"/>
+      <text x="${bx+bw/2}" y="${by-9}" font-size="12.5" fill="#141a2e" text-anchor="middle" font-weight="900">${fmtINR(it.sales)}</text>
+      <text x="${bx+bw/2}" y="${H-12}" font-size="12.5" fill="#55608a" text-anchor="middle" font-weight="700">${it.name}</text>`;
+  }).join("");
+  box.innerHTML=`<svg viewBox="0 0 ${W} ${H}">${bars}<line x1="${P.l}" y1="${H-P.b}" x2="${W-P.r}" y2="${H-P.b}" stroke="#dfe4f0" stroke-width="1.5"/></svg>`;
+  box.querySelectorAll(".bar").forEach(b=>{ const it=items[+b.dataset.i];
+    bindTip(b,()=>`${it.name}<small>${fmtINR(it.sales)} • ${it.count} txn • ${it.qty} units</small>`);
+    b.style.cursor="pointer"; b.addEventListener("click",()=>{ $("fSalesperson").value=it.name; syncFilters(); render(); }); });
+}
+
+/* ================= DONUT ================= */
+function donutSVG(items,total){
+  const cx=110,cy=110,r=82,thick=34; let a=-Math.PI/2,segs="";
+  items.forEach((it,i)=>{
+    const frac=total?it.sales/total:0, sweep=frac*Math.PI*2;
+    const large=sweep>Math.PI?1:0;
+    const x1=cx+r*Math.cos(a),y1=cy+r*Math.sin(a),a2=a+sweep;
+    const x2=cx+r*Math.cos(a2),y2=cy+r*Math.sin(a2);
+    if(frac>0.001) segs+=`<path class="seg" data-i="${i}" d="M ${x1} ${y1} A ${r} ${r} 0 ${large} 1 ${x2} ${y2}" fill="none" stroke="${colorFor(it.name,i)}" stroke-width="${thick}" style="cursor:pointer"/>`;
+    a=a2;
+  });
+  return `<svg viewBox="0 0 220 220" style="max-width:240px;margin:0 auto">${segs}
+    <text x="110" y="104" font-size="11" fill="#8a92ad" text-anchor="middle" font-weight="800" letter-spacing="1">TOTAL</text>
+    <text x="110" y="128" font-size="20" fill="#141a2e" text-anchor="middle" font-weight="900">${fmtINR(total)}</text></svg>`;
+}
+function renderDonut(rows,key,chartId,legendId,filterId){
+  const items=aggregate(rows,key), total=items.reduce((s,i)=>s+i.sales,0);
+  const box=$(chartId);
+  if(!items.length){ box.innerHTML=`<div class="empty"><div class="e-ico">📭</div>No data</div>`; $(legendId).innerHTML=""; return; }
+  box.innerHTML=donutSVG(items,total);
+  $(legendId).innerHTML=items.map((it,i)=>`
+    <span data-name="${it.name}" data-i="${i}"><i style="background:${colorFor(it.name,i)}"></i>${it.name}
+    <span class="val">${fmtINR(it.sales)} (${total?Math.round(it.sales/total*100):0}%)</span></span>`).join("");
+  const apply=name=>{ $(filterId).value=name; syncFilters(); render(); };
+  box.querySelectorAll(".seg").forEach(s=>{ const it=items[+s.dataset.i];
+    bindTip(s,()=>`${it.name}<small>${fmtINR(it.sales)} • ${total?Math.round(it.sales/total*100):0}% share</small>`);
+    s.addEventListener("click",()=>apply(it.name)); });
+  $(legendId).querySelectorAll("span[data-name]").forEach(el=>{
+    bindTip(el,()=>`${el.dataset.name}<small>Click karke filter karo</small>`);
+    el.addEventListener("click",()=>apply(el.dataset.name)); });
+}
+
+/* ================= LEADERBOARD ================= */
+function avatarHTML(name,size){
+  const initials=name.split(" ").map(w=>w[0]).join("").slice(0,2).toUpperCase();
+  return `<div class="avatar" style="background:${colorFor(name)};${size?`width:${size}px;height:${size}px;font-size:11.5px`:""}">${initials}</div>`;
+}
+function renderLeaderboard(rows){
+  const items=aggregate(rows,"Salesperson"), total=items.reduce((s,i)=>s+i.sales,0)||1, max=items[0]?.sales||1;
+  const box=$("leaderboard");
+  if(!items.length){ box.innerHTML=`<div class="empty">No data</div>`; return; }
+  const medals=["🥇","🥈","🥉",""];
+  box.innerHTML=items.map((it,i)=>`
+    <div class="leader-row" data-name="${it.name}" title="Click to filter">
+      ${avatarHTML(it.name)}
+      <div><div class="l-name">${it.name}${medals[i]?`<span class="rank">#${i+1} ${medals[i]}</span>`:`<span class="rank">#${i+1}</span>`}</div>
+      <div class="l-sub">${it.count} transactions • ${it.qty} units • ${rows.filter(r=>r.Salesperson===it.name)[0]?.Region||""}</div></div>
+      <div><div class="l-amt">${fmtINR(it.sales)}</div><div class="l-share">${Math.round(it.sales/total*100)}% share</div></div>
+      <div class="l-bar"><i style="width:${it.sales/max*100}%;background:${colorFor(it.name,i)}"></i></div>
+    </div>`).join("");
+  box.querySelectorAll(".leader-row").forEach(el=>el.addEventListener("click",()=>{ $("fSalesperson").value=el.dataset.name; syncFilters(); render(); }));
+}
+
+/* ================= PRODUCT CHART + FUNNEL ================= */
+function renderProducts(rows){
+  const items=aggregate(rows,"Product"), max=items[0]?.sales||1, box=$("productChart");
+  if(!items.length){ box.innerHTML=`<div class="empty">No data</div>`; return; }
+  box.innerHTML=items.map((it,i)=>{
+    const avgUnit=it.qty?it.sales/it.qty:0, avgTxn=it.count?it.sales/it.count:0;
+    return `<div class="prod-row" data-name="${it.name}">
+      <div class="p-name">${it.name}</div>
+      <div class="p-track"><div class="p-fill" style="width:${it.sales/max*100}%;background:${colorFor(it.name,i)}"></div></div>
+      <div class="p-meta"><b>${fmtINR(it.sales)}</b><br>${it.qty} units • ${fmtINR(avgUnit)}/unit</div>
+    </div>`;}).join("")
+    +`<p style="font-size:12.5px;color:var(--muted);margin-top:6px">💡 Laptop sirf 5 units mein <b>${fmtINR(items.find(i=>i.name==="Laptop")?.sales||0)}</b> laata hai — matlab per-unit price sabse zyada (₹45,000) hai. Mouse sabse zyada bika (25 units) lekin revenue sabse kam.</p>`;
+  box.querySelectorAll(".prod-row").forEach(el=>{ bindTip(el,()=>`${el.dataset.name}<small>Click karke filter karo</small>`);
+    el.addEventListener("click",()=>{ $("fProduct").value=el.dataset.name; syncFilters(); render(); }); });
+}
+function renderFunnel(rows){
+  const total=rows.reduce((s,r)=>s+ +r.Sales,0), qty=rows.reduce((s,r)=>s+ +r.Quantity,0), n=rows.length;
+  const stages=[
+    {label:"Transactions",value:fmtNum(n),sub:"orders / sales records",pct:100,c:"#0ea5e9"},
+    {label:"Units Sold",value:fmtNum(qty),sub:"total quantity",pct:n?Math.min(100,qty/Math.max(n,1)*100):0,c:"#10b981"},
+    {label:"Avg Order Value",value:fmtINR(n?total/n:0),sub:"per transaction",pct:n?Math.min(100,(total/n)/Math.max(...rows.map(r=>+r.Sales),1)*100):0,c:"#f59e0b"},
+    {label:"Total Revenue",value:fmtINR(total),sub:"gross sales",pct:100,c:"#6366f1"}
+  ];
+  $("funnelBox").innerHTML=stages.map(s=>`
+    <div style="margin-bottom:15px">
+      <div style="display:flex;justify-content:space-between;font-size:13px"><b>${s.label}</b><span style="font-weight:900;color:${s.c}">${s.value}</span></div>
+      <div style="height:11px;background:#eef1f8;border-radius:99px;overflow:hidden;margin:5px 0 3px"><div style="height:100%;width:${Math.max(s.pct,4)}%;background:${s.c};border-radius:99px;transition:width .6s"></div></div>
+      <div style="font-size:11.5px;color:var(--muted)">${s.sub}</div>
+    </div>`).join("");
+}
+
+/* ================= INSIGHTS ================= */
+function renderInsights(rows){
+  const total=rows.reduce((s,r)=>s+ +r.Sales,0)||1;
+  const topP=aggregate(rows,"Salesperson")[0], topProd=aggregate(rows,"Product")[0], topReg=aggregate(rows,"Region")[0];
+  const bestDay=rows.reduce((a,r)=>!a||+r.Sales> +a.Sales?r:a,null);
+  const cards=[
+    {small:"🏆 Top Performer",big:topP?`${topP.name} • ${fmtINR(topP.sales)}`:"—",p:topP?`${Math.round(topP.sales/total*100)}% of filtered revenue is from ${topP.name} (${topP.count} transactions).`:"No data",g:"linear-gradient(135deg,#6366f1,#8b5cf6)"},
+    {small:"📦 Top Product",big:topProd?`${topProd.name} • ${fmtINR(topProd.sales)}`:"—",p:topProd?`${topProd.qty} units sold • ${Math.round(topProd.sales/total*100)}% revenue share ${topProd.name==="Laptop"?"— high-ticket item hai!":""}`:"No data",g:"linear-gradient(135deg,#0ea5e9,#6366f1)"},
+    {small:"🧭 Top Region",big:topReg?`${topReg.name} • ${fmtINR(topReg.sales)}`:"—",p:topReg?`${Math.round(topReg.sales/total*100)}% revenue ${topReg.name} region se aaya hai.`:"No data",g:"linear-gradient(135deg,#10b981,#0d9488)"},
+    {small:"📅 Biggest Single Sale",big:bestDay?fmtINR(bestDay.Sales):"—",p:bestDay?`${bestDay.Date} • ${bestDay.Salesperson} (${bestDay.Region}) ne ${bestDay.Product} becha — ek transaction mein ${Math.round(bestDay.Sales/total*100)}% revenue.`:"No data",g:"linear-gradient(135deg,#f59e0b,#f43f5e)"}
+  ];
+  $("insights").innerHTML=cards.map(c=>`
+    <div class="insight" style="--a1:${c.g.split(",")[0].replace("linear-gradient(135deg","")};background:${c.g}">
+      <small>${c.small}</small><div class="i-big">${c.big}</div><p>${c.p}</p>
+    </div>`).join("");
+}
+
+/* ================= PIVOT TABLE ================= */
+function renderPivot(rows){
+  const wrap=$("pivotTableWrap");
+  let rowKey=$("pRow").value, colKey=$("pCol").value; const metric=$("pMetric").value;
+  if(rowKey===colKey){ colKey = colKey==="Category"?"Product":"Category"; $("pCol").value=colKey; }
+  const rowVals=[...new Set(rows.map(r=>r[rowKey]))].sort((a,b)=>a.localeCompare(b));
+  const colVals=[...new Set(rows.map(r=>r[colKey]))].sort((a,b)=>a.localeCompare(b));
+  if(!rowVals.length){ wrap.innerHTML=`<div class="empty">No data — filters change karo</div>`; return; }
+  const cell=(rv,cv)=>rows.filter(r=>r[rowKey]===rv&&r[colKey]===cv).reduce((s,r)=>s+ +r[metric],0);
+  const maxCell=Math.max(...rowVals.flatMap(rv=>colVals.map(cv=>cell(rv,cv))),1);
+  const fmt=v=>metric==="Sales"?fmtINR(v):fmtNum(v);
+  let html=`<table class="pivot-table"><thead><tr><th>${rowKey} ↓ \\ ${colKey} →</th>`;
+  colVals.forEach(cv=>html+=`<th class="num">${cv}</th>`);
+  html+=`<th class="num">Total</th></tr></thead><tbody>`;
+  let gTotal=0;
+  rowVals.forEach(rv=>{
+    let rTotal=0; html+=`<tr><td>${rv}</td>`;
+    colVals.forEach(cv=>{ const v=cell(rv,cv); rTotal+=v;
+      const intensity=v?0.08+0.5*(v/maxCell):0;
+      html+=`<td class="num heat" style="background:rgba(99,102,241,${intensity.toFixed(2)});${v?"":"color:#c2c8de"}">${v?fmt(v):"—"}</td>`; });
+    gTotal+=rTotal;
+    html+=`<td class="num heat" style="background:#eef0ff">${fmt(rTotal)}</td></tr>`;
+  });
+  html+=`</tbody><tfoot><tr><td>Total</td>`;
+  colVals.forEach(cv=>{ const v=rowVals.reduce((s,rv)=>s+cell(rv,cv),0); html+=`<td class="num">${fmt(v)}</td>`; });
+  html+=`<td class="num">${fmt(gTotal)}</td></tr></tfoot></table>`;
+  wrap.innerHTML=html;
+}
+
+/* ================= DATA TABLE ================= */
+function renderTable(rows){
+  const wrap=$("dataTableWrap");
+  let list=[...rows];
+  if(state.sortKey){ const k=state.sortKey;
+    list.sort((a,b)=>{ const va=a[k],vb=b[k];
+      const cmp = typeof va==="number"||!isNaN(va)&&!isNaN(vb) ? (+va)-(+vb) : String(va).localeCompare(String(vb));
+      return cmp*state.sortDir; }); }
+  if(!list.length){ wrap.innerHTML=`<div class="empty"><div class="e-ico">🔍</div>Is filter par koi record nahi mila. Filters reset karke dekho.</div>`; return; }
+  const arrow=k=>state.sortKey===k?(state.sortDir===1?" ↑":" ↓"):"";
+  const total=list.reduce((s,r)=>s+ +r.Sales,0), qty=list.reduce((s,r)=>s+ +r.Quantity,0);
+  let html=`<table><thead><tr>
+    <th class="sortable" data-k="Date">Date${arrow("Date")}</th>
+    <th class="sortable" data-k="Salesperson">Salesperson${arrow("Salesperson")}</th>
+    <th class="sortable" data-k="Region">Region${arrow("Region")}</th>
+    <th class="sortable" data-k="Product">Product${arrow("Product")}</th>
+    <th class="sortable" data-k="Category">Category${arrow("Category")}</th>
+    <th class="num sortable" data-k="Quantity">Qty${arrow("Quantity")}</th>
+    <th class="num sortable" data-k="Sales">Sales (₹)${arrow("Sales")}</th>
+    <th class="num">Unit Price</th></tr></thead><tbody>`;
+  list.forEach(r=>{
+    const unit=r.Quantity?r.Sales/r.Quantity:0;
+    html+=`<tr>
+      <td style="font-weight:700">${r.Date}</td>
+      <td><span class="person-cell">${avatarHTML(r.Salesperson,29)}${r.Salesperson}</span></td>
+      <td><span class="tag" style="background:${colorFor(r.Region)}18;color:${colorFor(r.Region)}"><i style="background:${colorFor(r.Region)}"></i>${r.Region}</span></td>
+      <td style="font-weight:700">${r.Product}</td>
+      <td><span class="tag" style="background:${colorFor(r.Category)}18;color:${colorFor(r.Category)}"><i style="background:${colorFor(r.Category)}"></i>${r.Category}</span></td>
+      <td class="num">${r.Quantity}</td>
+      <td class="num" style="font-weight:900">${fmtINR(r.Sales)}</td>
+      <td class="num" style="color:var(--muted);font-weight:700">${fmtINR(unit)}</td>
+    </tr>`; });
+  html+=`</tbody><tfoot><tr><td colspan="5">Total (${list.length} records)</td><td class="num">${qty}</td><td class="num">${fmtINR(total)}</td><td></td></tr></tfoot></table>`;
+  wrap.innerHTML=html;
+  wrap.querySelectorAll("th.sortable").forEach(th=>th.addEventListener("click",()=>{
+    const k=th.dataset.k;
+    if(state.sortKey===k) state.sortDir*=-1; else { state.sortKey=k; state.sortDir=1; }
+    renderTable(filtered());
+  }));
+}
+
+/* ================= RENDER ALL ================= */
+function render(){
+  const rows=filtered();
+  renderKPIs(rows);
+  renderTrend(rows);
+  renderDonut(rows,"Category","categoryChart","categoryLegend","fCategory");
+  renderPersonBar(rows);
+  renderDonut(rows,"Region","regionChart","regionLegend","fRegion");
+  renderLeaderboard(rows);
+  renderProducts(rows);
+  renderFunnel(rows);
+  renderInsights(rows);
+  renderPivot(rows);
+  renderTable(rows);
+}
+
+/* ================= EVENTS ================= */
+["fSalesperson","fRegion","fCategory","fProduct"].forEach(id=>$(id).addEventListener("change",()=>{ syncFilters(); render(); }));
+$("fSearch").addEventListener("input",()=>{ syncFilters(); render(); });
+$("clearBtn").addEventListener("click",resetFilters);
+$("resetBtn").addEventListener("click",resetFilters);
+document.querySelectorAll("#presets .pill").forEach(p=>p.addEventListener("click",()=>applyPreset(p.dataset.preset)));
+document.querySelectorAll("[data-preset]").forEach(a=>{ if(a.tagName==="A") a.addEventListener("click",()=>applyPreset(a.dataset.preset)); });
+$("pRow").addEventListener("change",()=>renderPivot(filtered()));
+$("pCol").addEventListener("change",()=>renderPivot(filtered()));
+$("pMetric").addEventListener("change",()=>renderPivot(filtered()));
+$("printBtn").addEventListener("click",()=>window.print());
+
+function exportCSV(){
+  const rows=filtered();
+  const head="Date,Salesperson,Region,Product,Category,Quantity,Sales,UnitPrice";
+  const lines=rows.map(r=>[r.Date,r.Salesperson,r.Region,r.Product,r.Category,r.Quantity,r.Sales,Math.round(r.Sales/r.Quantity)].join(","));
+  const blob=new Blob([head+"\n"+lines.join("\n")],{type:"text/csv"});
+  const a=document.createElement("a"); a.href=URL.createObjectURL(blob); a.download="flexcraft_sales_filtered.csv"; a.click();
+  URL.revokeObjectURL(a.href);
+}
+$("exportBtn").addEventListener("click",exportCSV);
+$("exportBtn2").addEventListener("click",exportCSV);
+
+/* Upload CSV */
+$("fileInput").addEventListener("change",e=>{
+  const file=e.target.files[0]; if(!file) return;
+  file.text().then(text=>{
+    const lines=text.trim().split(/\r?\n/);
+    if(lines.length<2){ alert("CSV mein data nahi mila."); return; }
+    const head=lines[0].split(",").map(h=>h.trim());
+    const need=["Date","Salesperson","Region","Product","Category","Quantity","Sales"];
+    if(!need.every(h=>head.includes(h))){ alert("CSV headers sahi nahi hain.\nChahiye: "+need.join(", ")); return; }
+    const idx={}; need.forEach(h=>idx[h]=head.indexOf(h));
+    const parsed=lines.slice(1).filter(l=>l.trim()).map((l,i)=>{
+      const c=l.split(",").map(x=>x.trim());
+      return {Date:c[idx.Date],Salesperson:c[idx.Salesperson],Region:c[idx.Region],Product:c[idx.Product],Category:c[idx.Category],Quantity:+c[idx.Quantity]||0,Sales:+c[idx.Sales]||0,_i:i};
+    });
+    DATA=parsed;
+    ["fSalesperson","fRegion","fCategory","fProduct"].forEach((id,i)=>fillSelect(id,["Salesperson","Region","Category","Product"][i]));
+    $("pRow").value="Salesperson"; $("pCol").value="Category";
+    resetFilters();
+    const note=document.querySelector(".side-note"); if(note) note.innerHTML=`Source: <b>${file.name}</b><br>${parsed.length} records loaded`;
+  }).catch(()=>alert("File read karne mein error aaya."));
+});
+
+/* Sidebar nav active state */
+document.querySelectorAll(".sidebar nav a[href^='#']").forEach(a=>{
+  a.addEventListener("click",()=>{
+    document.querySelectorAll(".sidebar nav a").forEach(x=>x.classList.remove("active")); a.classList.add("active");
+  });
+});
+
+/* ================= INIT ================= */
+fillSelect("fSalesperson","Salesperson");
+fillSelect("fRegion","Region");
+fillSelect("fCategory","Category");
+fillSelect("fProduct","Product");
+render();
+</script>
+</body>
+</html>
